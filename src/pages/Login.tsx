@@ -57,10 +57,10 @@ export function Login() {
         <Logo light />
         <div>
           <h2 className="max-w-md text-4xl leading-tight font-bold">
-            Gérez les directeurs régionaux STEG.
+            Gérez véhicules et directeurs régionaux STEG.
           </h2>
           <p className="mt-4 max-w-md text-brand-200">
-            Authentification JWT sécurisée pour les directions régionales.
+            Authentification JWT sécurisée pour piloter le parc et les équipes.
           </p>
           <div className="mt-8 h-1 w-24 rounded bg-amber-400" />
         </div>

@@ -20,8 +20,25 @@ export type Directeur = {
   region: string
 }
 
+export type VehicleEtat =
+  | 'AVAILABLE'
+  | 'ON_MISSION'
+  | 'UNDER_MAINTENANCE'
+  | 'UNAVAILABLE'
+
+export type Vehicle = {
+  id: string
+  matricule: string
+  marque: string
+  etat: VehicleEtat
+  tauxCarburant: number
+  directeurId: string
+  region: string
+}
+
 export type Db = {
   drs: Directeur[]
+  vehicles: Vehicle[]
 }
 
 export type ToastKind = 'success' | 'error' | 'info'

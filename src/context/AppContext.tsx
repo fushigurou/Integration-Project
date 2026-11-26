@@ -12,11 +12,13 @@ import type { Db, Session, ToastItem, ToastKind } from '../data/types'
 import { uid } from '../lib/dates'
 import {
   deleteDirecteur,
+  deleteVehicle,
   fetchDb,
   fetchMe,
   loginRequest,
   logoutRequest,
   saveDirecteur,
+  saveVehicle,
   setToken,
 } from '../lib/api'
 
@@ -34,9 +36,10 @@ type AppContextValue = {
   login: (email: string, pw: string) => Promise<string | Session>
   logout: () => Promise<void>
   go: (path: string) => void
+  scopedDirecteurId: string | undefined
 }
 
-const emptyDb: Db = { drs: [] }
+const emptyDb: Db = { drs: [], vehicles: [] }
 
 const C = createContext<AppContextValue | null>(null)
 
@@ -103,6 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const save = useCallback(
     async <K extends keyof Db>(key: K, item: Db[K][number]) => {
       if (key === 'drs') await saveDirecteur(item as Db['drs'][number])
+      else if (key === 'vehicles') await saveVehicle(item as Db['vehicles'][number])
       await refresh()
     },
     [refresh],
@@ -111,6 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const del = useCallback(
     async <K extends keyof Db>(key: K, id: string) => {
       if (key === 'drs') await deleteDirecteur(id)
+      else if (key === 'vehicles') await deleteVehicle(id)
       await refresh()
     },
     [refresh],
@@ -147,6 +152,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     navigate('/')
   }, [navigate])
 
+  const scopedDirecteurId = session?.role === 'dr' ? session.id : undefined
+
   const value = useMemo(
     () => ({
       db,
@@ -162,6 +169,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       go,
+      scopedDirecteurId,
     }),
     [
       db,
@@ -177,6 +185,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       go,
+      scopedDirecteurId,
     ],
   )
 

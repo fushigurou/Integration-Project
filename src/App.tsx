@@ -5,6 +5,7 @@ import { ToastStack } from './components/ui/ToastStack'
 import { Login } from './pages/Login'
 import { Dashboard } from './pages/Dashboard'
 import { Directeurs } from './pages/Directeurs'
+import { Vehicules } from './pages/Vehicules'
 import type { ReactNode } from 'react'
 import type { Role } from './data/types'
 
@@ -75,6 +76,14 @@ function AppRoutes() {
             element={
               <Guard roles={['dg']}>
                 <Directeurs />
+              </Guard>
+            }
+          />
+          <Route
+            path="/vehicules"
+            element={
+              <Guard roles={['dg', 'dr']}>
+                <Vehicules />
               </Guard>
             }
           />

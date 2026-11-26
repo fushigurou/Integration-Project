@@ -1,4 +1,4 @@
-import type { Db, Directeur, Role, Session } from '../data/types'
+import type { Db, Directeur, Role, Session, Vehicle } from '../data/types'
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api'
 const TOKEN_KEY = 'steg_jwt'
@@ -57,6 +57,16 @@ type ApiDr = {
   utilisateur: ApiUtilisateur
 }
 
+type ApiVehicule = {
+  id_v: number
+  matricule: string
+  marque: string
+  etat: Vehicle['etat']
+  taux_carburant: number
+  id_dr: number
+  directeur_regional?: ApiDr | null
+}
+
 type AuthUser = {
   id: string
   role: Role
@@ -81,6 +91,16 @@ const mapDr = (d: ApiDr): Directeur => ({
   cin: d.utilisateur.cin,
   adresse: d.utilisateur.adresse ?? '',
   region: d.nom_region ?? '',
+})
+
+const mapVehicle = (v: ApiVehicule): Vehicle => ({
+  id: String(v.id_v),
+  matricule: v.matricule,
+  marque: v.marque,
+  etat: v.etat,
+  tauxCarburant: Number(v.taux_carburant ?? 0),
+  directeurId: String(v.id_dr),
+  region: v.directeur_regional?.nom_region ?? '',
 })
 
 function toSession(user: AuthUser, token: string): Session {
@@ -124,8 +144,15 @@ export async function logoutRequest(): Promise<void> {
 }
 
 export async function fetchDb(): Promise<Db> {
-  const drs = await request<ApiDr[]>('/directeurs-regionaux')
-  return { drs: drs.map(mapDr) }
+  const [drs, vehicles] = await Promise.all([
+    request<ApiDr[]>('/directeurs-regionaux'),
+    request<ApiVehicule[]>('/vehicules'),
+  ])
+
+  return {
+    drs: drs.map(mapDr),
+    vehicles: vehicles.map(mapVehicle),
+  }
 }
 
 export async function saveDirecteur(item: Directeur): Promise<void> {
@@ -154,4 +181,23 @@ export async function saveDirecteur(item: Directeur): Promise<void> {
 
 export async function deleteDirecteur(id: string): Promise<void> {
   await request(`/directeurs-regionaux/${id}`, { method: 'DELETE' })
+}
+
+export async function saveVehicle(item: Vehicle): Promise<void> {
+  const payload = {
+    matricule: item.matricule,
+    marque: item.marque,
+    etat: item.etat,
+    taux_carburant: item.tauxCarburant,
+    id_dr: Number(item.directeurId),
+  }
+  if (item.id) {
+    await request(`/vehicules/${item.id}`, { method: 'PUT', body: JSON.stringify(payload) })
+  } else {
+    await request('/vehicules', { method: 'POST', body: JSON.stringify(payload) })
+  }
+}
+
+export async function deleteVehicle(id: string): Promise<void> {
+  await request(`/vehicules/${id}`, { method: 'DELETE' })
 }

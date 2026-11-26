@@ -15,12 +15,23 @@ export function AppShell() {
   const items = session ? NAV[session.role] : []
 
   const searchHits = useMemo(() => {
-    if (!q.trim() || !session || session.role !== 'dg') return []
+    if (!q.trim() || !session) return []
     const needle = q.trim().toLowerCase()
-    return db.drs
-      .filter((d) => `${d.prenom} ${d.nom} ${d.email} ${d.region}`.toLowerCase().includes(needle))
-      .map((d) => ({ label: `DR · ${d.prenom} ${d.nom}`, to: '/directeurs' }))
-      .slice(0, 8)
+    const scope = session.role === 'dr' ? session.id : undefined
+    const hits: Array<{ label: string; to: string }> = []
+
+    if (session.role === 'dg') {
+      db.drs
+        .filter((d) => `${d.prenom} ${d.nom} ${d.email} ${d.region}`.toLowerCase().includes(needle))
+        .forEach((d) => hits.push({ label: `DR · ${d.prenom} ${d.nom}`, to: '/directeurs' }))
+    }
+
+    db.vehicles
+      .filter((v) => !scope || v.directeurId === scope)
+      .filter((v) => `${v.matricule} ${v.marque}`.toLowerCase().includes(needle))
+      .forEach((v) => hits.push({ label: `Véhicule · ${v.matricule}`, to: '/vehicules' }))
+
+    return hits.slice(0, 8)
   }, [q, db, session])
 
   if (!session) return null
@@ -93,7 +104,7 @@ export function AppShell() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
           <input
             aria-label="Recherche globale"
-            placeholder="Rechercher un directeur régional…"
+            placeholder="Rechercher directeurs, véhicules…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 pr-3 pl-9 text-sm placeholder:text-slate-500"
