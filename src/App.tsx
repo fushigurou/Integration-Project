@@ -4,7 +4,10 @@ import { AppShell } from './components/layout/AppShell'
 import { ToastStack } from './components/ui/ToastStack'
 import { Login } from './pages/Login'
 import { Dashboard } from './pages/Dashboard'
+import { Regions } from './pages/Regions'
 import { Directeurs } from './pages/Directeurs'
+import { Vehicules } from './pages/Vehicules'
+import { Chauffeurs } from './pages/Chauffeurs'
 import type { ReactNode } from 'react'
 import type { Role } from './data/types'
 
@@ -71,10 +74,34 @@ function AppRoutes() {
             }
           />
           <Route
+            path="/regions"
+            element={
+              <Guard roles={['dg']}>
+                <Regions />
+              </Guard>
+            }
+          />
+          <Route
             path="/directeurs"
             element={
               <Guard roles={['dg']}>
                 <Directeurs />
+              </Guard>
+            }
+          />
+          <Route
+            path="/vehicules"
+            element={
+              <Guard roles={['dg', 'dr']}>
+                <Vehicules />
+              </Guard>
+            }
+          />
+          <Route
+            path="/chauffeurs"
+            element={
+              <Guard roles={['dg', 'dr']}>
+                <Chauffeurs />
               </Guard>
             }
           />

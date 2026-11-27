@@ -1,4 +1,4 @@
-import type { Db, Directeur, Role, Session } from '../data/types'
+import type { Db, Directeur, Driver, Region, Role, Session, Vehicle } from '../data/types'
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api'
 const TOKEN_KEY = 'steg_jwt'
@@ -57,6 +57,36 @@ type ApiDr = {
   utilisateur: ApiUtilisateur
 }
 
+type ApiRegion = {
+  id_r: number
+  nom: string
+  adresse: string | null
+  id_dr: number | null
+  directeur_regional?: ApiDr | null
+}
+
+type ApiChauffeur = {
+  id_ch: number
+  nom: string
+  prenom: string
+  email: string
+  num: string
+  cin: string
+  adresse: string | null
+  id_dr: number
+  directeur_regional?: ApiDr | null
+}
+
+type ApiVehicule = {
+  id_v: number
+  matricule: string
+  marque: string
+  etat: Vehicle['etat']
+  taux_carburant: number
+  id_dr: number
+  directeur_regional?: ApiDr | null
+}
+
 type AuthUser = {
   id: string
   role: Role
@@ -72,6 +102,13 @@ type AuthResponse = {
   user: AuthUser
 }
 
+const mapRegion = (r: ApiRegion): Region => ({
+  id: String(r.id_r),
+  nom: r.nom,
+  adresse: r.adresse ?? '',
+  directeurId: r.id_dr != null ? String(r.id_dr) : '',
+})
+
 const mapDr = (d: ApiDr): Directeur => ({
   id: String(d.id_dr),
   nom: d.utilisateur.nom,
@@ -81,6 +118,28 @@ const mapDr = (d: ApiDr): Directeur => ({
   cin: d.utilisateur.cin,
   adresse: d.utilisateur.adresse ?? '',
   region: d.nom_region ?? '',
+})
+
+const mapDriver = (c: ApiChauffeur): Driver => ({
+  id: String(c.id_ch),
+  nom: c.nom,
+  prenom: c.prenom,
+  email: c.email,
+  tel: c.num,
+  cin: c.cin,
+  adresse: c.adresse ?? '',
+  directeurId: String(c.id_dr),
+  region: c.directeur_regional?.nom_region ?? '',
+})
+
+const mapVehicle = (v: ApiVehicule): Vehicle => ({
+  id: String(v.id_v),
+  matricule: v.matricule,
+  marque: v.marque,
+  etat: v.etat,
+  tauxCarburant: Number(v.taux_carburant ?? 0),
+  directeurId: String(v.id_dr),
+  region: v.directeur_regional?.nom_region ?? '',
 })
 
 function toSession(user: AuthUser, token: string): Session {
@@ -124,8 +183,36 @@ export async function logoutRequest(): Promise<void> {
 }
 
 export async function fetchDb(): Promise<Db> {
-  const drs = await request<ApiDr[]>('/directeurs-regionaux')
-  return { drs: drs.map(mapDr) }
+  const [regions, drs, drivers, vehicles] = await Promise.all([
+    request<ApiRegion[]>('/regions'),
+    request<ApiDr[]>('/directeurs-regionaux'),
+    request<ApiChauffeur[]>('/chauffeurs'),
+    request<ApiVehicule[]>('/vehicules'),
+  ])
+
+  return {
+    regions: regions.map(mapRegion),
+    drs: drs.map(mapDr),
+    drivers: drivers.map(mapDriver),
+    vehicles: vehicles.map(mapVehicle),
+  }
+}
+
+export async function saveRegion(item: Region): Promise<void> {
+  const payload = {
+    nom: item.nom,
+    adresse: item.adresse || null,
+    id_dr: item.directeurId ? Number(item.directeurId) : null,
+  }
+  if (item.id) {
+    await request(`/regions/${item.id}`, { method: 'PUT', body: JSON.stringify(payload) })
+  } else {
+    await request('/regions', { method: 'POST', body: JSON.stringify(payload) })
+  }
+}
+
+export async function deleteRegion(id: string): Promise<void> {
+  await request(`/regions/${id}`, { method: 'DELETE' })
 }
 
 export async function saveDirecteur(item: Directeur): Promise<void> {
@@ -154,4 +241,44 @@ export async function saveDirecteur(item: Directeur): Promise<void> {
 
 export async function deleteDirecteur(id: string): Promise<void> {
   await request(`/directeurs-regionaux/${id}`, { method: 'DELETE' })
+}
+
+export async function saveDriver(item: Driver): Promise<void> {
+  const payload = {
+    nom: item.nom,
+    prenom: item.prenom,
+    email: item.email,
+    num: item.tel,
+    cin: item.cin,
+    adresse: item.adresse || null,
+    id_dr: Number(item.directeurId),
+  }
+  if (item.id) {
+    await request(`/chauffeurs/${item.id}`, { method: 'PUT', body: JSON.stringify(payload) })
+  } else {
+    await request('/chauffeurs', { method: 'POST', body: JSON.stringify(payload) })
+  }
+}
+
+export async function deleteDriver(id: string): Promise<void> {
+  await request(`/chauffeurs/${id}`, { method: 'DELETE' })
+}
+
+export async function saveVehicle(item: Vehicle): Promise<void> {
+  const payload = {
+    matricule: item.matricule,
+    marque: item.marque,
+    etat: item.etat,
+    taux_carburant: item.tauxCarburant,
+    id_dr: Number(item.directeurId),
+  }
+  if (item.id) {
+    await request(`/vehicules/${item.id}`, { method: 'PUT', body: JSON.stringify(payload) })
+  } else {
+    await request('/vehicules', { method: 'POST', body: JSON.stringify(payload) })
+  }
+}
+
+export async function deleteVehicle(id: string): Promise<void> {
+  await request(`/vehicules/${id}`, { method: 'DELETE' })
 }

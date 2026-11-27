@@ -1,6 +1,6 @@
 # STEG Missions
 
-Application React + Laravel pour la gestion des **directeurs régionaux** STEG.
+Application React + Laravel pour la gestion des **régions**, **directeurs régionaux**, **véhicules** et **chauffeurs** STEG.
 
 ## Frontend
 
